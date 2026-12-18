@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceTruth Agent Demo</title>
+<style>
+body{font-family:Inter,system-ui,sans-serif;margin:0;background:#0f1020;color:#f4f4f8}
+main{max-width:960px;margin:auto;padding:48px 20px} h1{font-size:44px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:28px}
+.card{background:#1b1d33;border:1px solid #34365c;border-radius:16px;padding:20px}
+.bad{color:#ff8a8a}.good{color:#8affc1}.muted{color:#b9bbd6} code{color:#c4b5fd}
+</style>
+</head>
+<body><main>
+<p class="muted">Sentry Agent Tracing Challenge demo</p>
+<h1>PriceTruth Agent</h1>
+<p>One audit checks 11 menu locales against one database-bound price source. Sentry spans separate model latency, tool latency, token use, and the stale-cache failure.</p>
+<div class="grid">
+<section class="card"><h2>v1: what traces exposed</h2><p class="bad">6 stale-price mismatches</p><ul><li>11 model calls</li><li>33 tool calls</li><li>11 repeated source fetches</li><li>Arabic and Persian served old prices</li></ul></section>
+<section class="card"><h2>v2: after the fix</h2><p class="good">Clean audit</p><ul><li>11 model calls</li><li>23 tool calls</li><li>1 versioned source fetch</li><li>Compact diff-only prompts</li></ul></section>
+<section class="card"><h2>Trace shape</h2><p><code>gen_ai.invoke_agent</code></p><p><code>gen_ai.chat</code> per model call</p><p><code>gen_ai.execute_tool</code> per tool call</p><p class="muted">Run locally with the commands in the README. Add SENTRY_DSN and MODEL_API_KEY for live traces.</p></section>
+</div>
+</main></body></html>
