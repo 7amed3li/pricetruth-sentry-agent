@@ -12,7 +12,7 @@ price. The model never decides prices.
 
 - Code: https://github.com/7amed3li/pricetruth-sentry-agent
 - Hosted demo (judge replay toggle): https://7amed3li.github.io/pricetruth-sentry-agent/
-- Demo video: https://github.com/7amed3li/pricetruth-sentry-agent/raw/main/demo/demo.mp4
+- Demo video: https://raw.githubusercontent.com/7amed3li/pricetruth-sentry-agent/main/demo/demo.mp4
 
 ## Trace shape
 
