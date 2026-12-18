@@ -252,4 +252,6 @@ for token, value in {
     demo = demo.replace(token, str(value))
 assert "__" not in demo
 (ROOT / "demo/index.html").write_text(demo)
+(ROOT / "docs").mkdir(exist_ok=True)
+(ROOT / "docs/index.html").write_text(demo)  # GitHub Pages source: main /docs
 print(json.dumps({"tests": metrics["tests_passed"], "v1_total": v1["total_tokens"], "v2_total": v2["total_tokens"], "broken_total": broken["total_tokens"], "heldout_total": held["total_tokens"], "sentry_live_sent": broken["sentry_live_sent"] and held["sentry_live_sent"]}, indent=2))

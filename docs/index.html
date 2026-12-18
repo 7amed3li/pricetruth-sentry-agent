@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PriceTruth Agent Demo</title>
+<style>body{font-family:Inter,system-ui,sans-serif;margin:0;background:#0f1020;color:#f4f4f8}main{max-width:980px;margin:auto;padding:48px 20px}h1{font-size:44px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:28px}.card{background:#1b1d33;border:1px solid #34365c;border-radius:16px;padding:20px}.bad{color:#ff8a8a}.good{color:#8affc1}.muted{color:#b9bbd6}code{color:#c4b5fd}select,button{background:#26294a;color:#fff;border:1px solid #4a4e7d;border-radius:10px;padding:10px 14px;font-size:16px}table{width:100%;border-collapse:collapse;margin-top:14px}td,th{border-bottom:1px solid #34365c;padding:8px;text-align:left}.err{color:#ff8a8a;font-weight:700}</style></head>
+<body><main><p class="muted">Sentry Agent Tracing Challenge demo</p><h1>PriceTruth Agent</h1>
+<p>One audit checks 11 menu locales against one database-bound price source. Deterministic tools run first; one grounded model call reports verified diffs and is validated field by field.</p>
+<div class="grid">
+<section class="card"><h2>v1: stale truth accepted</h2><p class="bad">6 stale-price mismatches</p><ul><li>1 model call</li><li>33 tool calls</li><li>551 total tokens (285 in + 266 out)</li><li>Arabic and Persian served old prices</li></ul></section>
+<section class="card"><h2>v2: stale truth recovered</h2><p class="good">stale_detected_and_recovered</p><ul><li>1 model call</li><li>27 tool calls</li><li>114 total tokens (92 in + 22 out)</li><li>6 mismatches recovered, never silent clean</li></ul></section>
+<section class="card"><h2>v3 live in Sentry</h2><p class="good">tool_error_recovered</p><ul><li>Broken tool: 24 tool calls, 110 total tokens (90 in + 20 out)</li><li>Held-out: mismatch, 23 tool calls, 247 total tokens (149 in + 98 out)</li><li>Validation passed in both live runs</li></ul></section>
+<section class="card"><h2>Trace shape</h2><p><code>gen_ai.invoke_agent</code></p><p><code>gen_ai.execute_tool</code> per tool call</p><p><code>pricetruth.verify_price</code> per locale and dish</p><p><code>gen_ai.chat</code> once, after tools</p><p class="muted">Numbers are generated from metrics.json, built from recorded ABBA, fault-injection, broken-tool and held-out runs.</p></section>
+</div>
+<section class="card" style="margin-top:16px"><h2>Sentry Explore: check_outcome</h2><p>Group <code>pricetruth.verify_price</code> spans by <code>pricetruth.check_outcome</code>, then <code>pricetruth.version</code>, then <code>pricetruth.language</code>. Live v3 outcomes include <code>accepted_current</code>, <code>rejected_current</code>, and <code>version_drift_only</code>; the broken-tool trace keeps its error span beside the successful cache-bypass retry.</p></section>
+<section class="card" style="margin-top:16px"><h2>Judge replay: break a locale, watch the checker grade itself</h2>
+<p class="muted">Pick a fault and a policy. This replays the same deterministic grading the live agent emits as <code>pricetruth.verify_price</code> spans grouped in Sentry Explore by check_outcome, version and language.</p>
+<label>Fault <select id="fault">
+<option value="stale">ar + fa stale cache (old prices)</option>
+<option value="broken">ur broken tool (first fetch errors, retry recovers)</option>
+<option value="drift">ko version drift only (old version, correct prices)</option>
+<option value="extra">zh extra phantom soup</option>
+<option value="freshwrong">ru fresh version, wrong serpme price</option>
+<option value="format">ur formatting only (725 TL)</option>
+</select></label>
+<label> Policy <select id="policy"><option value="v1">v1 naive</option><option value="v2">v2 live stale guard</option><option value="v3" selected>v3 full</option></select></label>
+<button id="run">Replay audit</button>
+<p id="verdict" aria-live="polite"></p><div id="out"></div></section>
+<script>
+const SOURCE={adana_urfa:725,vali_kebabi:970,serpme_kahvalti:1350};
+const STALE={adana_urfa:690,vali_kebabi:940,serpme_kahvalti:1300};
+const LOCALES=["tr","en","ar","de","fr","es","ru","fa","ur","ko","zh"];
+function pageFor(fault,locale){
+  let prices={...SOURCE},version="current";
+  if(fault==="stale"&&["ar","fa"].includes(locale)){prices={...STALE};version="old";}
+  if(fault==="drift"&&locale==="ko")version="old";
+  if(fault==="extra"&&locale==="zh")prices.phantom_soup=77;
+  if(fault==="freshwrong"&&locale==="ru")prices.serpme_kahvalti=1400;
+  if(fault==="format"&&locale==="ur")prices.adana_urfa="725 TL";
+  return{prices,version};
+}
+function norm(v){return typeof v==="string"?Number(v.replace(/[^0-9.]/g,"")):v;}
+document.getElementById("run").onclick=()=>{
+  const fault=document.getElementById("fault").value,policy=document.getElementById("policy").value;
+  let rows=[],mismatches=0,toolError=false,recovered=0,drift=0,falseClean=false;
+  for(const locale of LOCALES){
+    if(fault==="broken"&&locale==="ur"){
+      toolError=true;
+      rows.push(["ur","fetch_locale_page","error",policy==="v3"?"ToolUnavailableError, retry recovered":"ToolUnavailableError, no recovery in this policy"]);
+    }
+    let page=pageFor(fault,locale);
+    const dishes=new Set(Object.keys(SOURCE));
+    if(policy==="v3")Object.keys(page.prices).forEach(d=>dishes.add(d));
+    for(const dish of dishes){
+      const expected=SOURCE[dish]??null,shown=page.prices[dish]??null;
+      const comparable=policy==="v3"?norm(shown):shown;
+      const diff=comparable!==expected;
+      let outcome;
+      if(page.version==="old"&&diff){
+        if(policy==="v1"){outcome="accepted_stale";mismatches++;}
+        else{outcome="rejected_stale -> recovered accepted_current";recovered++;}
+      }else if(page.version==="old"&&policy==="v3"){outcome="version_drift_only";drift++;}
+      else if(page.version==="old"&&policy==="v2"){outcome="rejected_stale -> recovered accepted_current";recovered++;}
+      else if(page.version==="old"&&policy==="v1"){outcome="accepted_current (drift unnoticed)";drift++;}
+      else if(diff){outcome="rejected_current";mismatches++;}
+      else outcome="accepted_current";
+      if(outcome!=="accepted_current")rows.push([locale,dish,expected+" -> "+shown,outcome]);
+    }
+  }
+  if(fault==="extra"&&policy!=="v3"){falseClean=true;rows.push(["zh","phantom_soup","null -> 77","false_clean: extra dish not checked"]);}
+  if(fault==="format"&&policy!=="v3"){mismatches++;rows.push(["ur","adana_urfa","725 -> 725 TL","rejected_current (formatting false positive)"]);}
+  let verdict;
+  if(mismatches)verdict="mismatch ("+mismatches+" final)";
+  else if(toolError)verdict=policy==="v3"?"tool_error_recovered (never silent clean)":"tool_error_unrecovered";
+  else if(recovered)verdict="stale_detected_and_recovered";
+  else if(falseClean)verdict="false_clean (checker missed extra dish)";
+  else if(drift)verdict=policy==="v3"?"clean_with_version_drift":"clean (version drift unnoticed)";
+  else verdict="clean";
+  document.getElementById("verdict").innerHTML="<strong>Verdict:</strong> <code>"+verdict+"</code> · policy "+policy+" · fault "+fault;
+  document.getElementById("out").innerHTML=rows.length?
+    "<table><tr><th>Language</th><th>Dish / tool</th><th>Expected -> shown</th><th>check_outcome</th></tr>"+
+    rows.map(r=>"<tr>"+r.map((c,i)=>"<td class='"+(c==="error"?"err":"")+"'>"+c+"</td>").join("")+"</tr>").join("")+"</table>"
+    :"<p class='good'>All 33 cells accepted_current.</p>";
+};
+document.getElementById("run").click();
+</script></main></body></html>
