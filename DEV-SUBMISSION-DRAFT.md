@@ -21,7 +21,7 @@ I kept two versions. `v1` is the realistic first attempt. `v2` is the fix the tr
 
 ## Demo
 
-<!-- REQUIRED BEFORE PUBLISHING: add the hosted demo link or demo video produced from demo/index.html and the live runs. -->
+Demo video: https://github.com/7amed3li/pricetruth-sentry-agent/raw/main/demo/demo.mp4
 
 ## Code
 
