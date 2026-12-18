@@ -132,4 +132,29 @@ transcript. No customer data, credentials, or private prompts are sent.
   `scripts/render_metrics.py` from the recorded ABBA, fault-injection,
   broken-tool and held-out JSON.
   README, DEV draft, and demo page render from it.
-- Tests passing: <!-- BEGIN TEST_COUNT -->20<!-- END TEST_COUNT -->.
+- Tests passing: <!-- BEGIN TEST_COUNT -->41<!-- END TEST_COUNT -->.
+
+## Product pilot
+
+PriceTruth is being developed audit-first, not dashboard-first. `src/audit.py`
+is the deterministic sellable core: canonical money in minor units, localized
+parsing that refuses ambiguous separators, visible/schema/feed/source
+comparison, explicit coverage denominator, multi-axis evidence state,
+`unresolved` instead of false-clean, evidence hash, and JSON/Markdown reports
+from CSV or JSON observations.
+
+```bash
+.venv/bin/python src/audit.py examples/pilot-audit.json \
+  --json-out /tmp/pricetruth-audit.json --md-out /tmp/pricetruth-audit.md
+```
+
+<!-- BEGIN EVIDENCE_TUPLE_V2 -->
+Evidence Tuple v3 regional (`evidence-tuple-v3-regional`, checker `pricetruth-audit/3.0.0`) refuses clean when tax basis, jurisdiction, price role, quantity basis, validity, availability, region, variant, selector, observed-at time, source version, or source provenance is missing, stale, future-dated, or ambiguous. Legitimate regional and variant prices are checked against their own source tuples. Known-answer controls: fault recall 20/20 (1.000), false alarms 0/6 (0.000), separable denominator 58, conservative denominator 62. Controls are not production accuracy and not human validation. Trace contract: `TRACE-CONTRACT.md`.
+<!-- END EVIDENCE_TUPLE_V2 -->
+
+Buyer, pricing anchors, pilot offer, and the 14-day validation test are in
+`PRODUCT.md`. Demand is not yet proven; paid pilots are the gate before SaaS.
+
+## 720-row paired control matrix
+
+The integrated matrix has 80 bundles × 9 paired controls: healthy exact, healthy decoy, equivalent mutant, amount fault, claim-context fault, availability/validity fault, missing evidence, ambiguous parse, and stale/conflicting source. Results: 240 clean, 240 mismatch, 240 unresolved; fault recall 1.0 on 240 fault rows; false-clean 0; false-alarm rate 0; decided coverage 0.666667. Equivalent mutants are excluded from mutation denominators. This is a controlled fixture, not production accuracy or human validation. Data: `matrix/matrix-720.csv`, metrics: `matrix/metrics.json`.

@@ -162,6 +162,30 @@ Explore Traces filtered to v3 and grouped by `pricetruth.check_outcome`, `pricet
 
 AI tools helped build and review this entry. The price fixtures are synthetic and public-safe. No customer data, credentials, or private prompts are sent to Sentry.
 
-The test suite currently passes <!-- BEGIN TEST_COUNT -->20<!-- END TEST_COUNT --> tests, covering tools-before-model ordering, explicit verdicts, verify outcomes, broken-tool error span and recovery verdict, held-out v3 drift/extra/formatting separation, message/tool/finish/evaluation attributes, exact local model identity, hallucination failure, envelope privacy, and fault-matrix denominators.
+
+### 720-row paired control matrix
+
+I also integrated an 80-bundle × 9-control paired matrix: healthy exact, healthy decoy, equivalent mutant, amount fault, claim-context fault, availability/validity fault, missing evidence, ambiguous parse, and stale/conflicting source. It produced 240 clean, 240 mismatch, and 240 unresolved decisions; fault recall 1.0 on 240 fault rows; false-clean 0; false-alarm rate 0; decided coverage 0.666667. Equivalent mutants are excluded from mutation denominators, and abstentions stay in the conservative denominator. This is a controlled fixture, not production accuracy or human validation.
+
+The test suite currently passes <!-- BEGIN TEST_COUNT -->41<!-- END TEST_COUNT --> tests, covering tools-before-model ordering, explicit verdicts, verify outcomes, broken-tool error span and recovery verdict, held-out v3 drift/extra/formatting separation, message/tool/finish/evaluation attributes, exact local model identity, hallucination failure, envelope privacy, and fault-matrix denominators.
 
 The demo page now has a judge-playable replay toggle: break one locale (stale cache, broken tool, version drift, extra dish, fresh-but-wrong, formatting) under v1, v2 or v3 policy and watch the checker grade itself cell by cell with the same `check_outcome` vocabulary Sentry Explore groups by.
+
+## Beyond the challenge: evidence-producing checker
+
+The next round turned the checker into a reusable audit core. Canonical money
+is stored as integer minor units plus ISO currency and scale, so formatting
+differences do not become false drift and ambiguous separators become
+`unresolved`, never clean. Every report carries its coverage denominator,
+source/extraction/comparison/evidence axes, findings, unresolved evidence,
+and an evidence hash. Clean requires complete coverage.
+
+<!-- BEGIN EVIDENCE_TUPLE_V2 -->
+Evidence Tuple v3 regional (`evidence-tuple-v3-regional`, checker `pricetruth-audit/3.0.0`) refuses clean when tax basis, jurisdiction, price role, quantity basis, validity, availability, region, variant, selector, observed-at time, source version, or source provenance is missing, stale, future-dated, or ambiguous. Legitimate regional and variant prices are checked against their own source tuples. Known-answer controls: fault recall 20/20 (1.000), false alarms 0/6 (0.000), separable denominator 58, conservative denominator 62. Controls are not production accuracy and not human validation. Trace contract: `TRACE-CONTRACT.md`.
+<!-- END EVIDENCE_TUPLE_V2 -->
+
+That is the product direction: audit first, paid pilot before dashboard.
+The strongest claim is not zero false-clean forever. It is that every clean
+verdict carries its evidence, every checker release can be attacked with
+planted faults, and every false-clean estimate must state its denominator
+and limits.

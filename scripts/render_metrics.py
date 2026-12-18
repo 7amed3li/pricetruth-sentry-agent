@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from audit import run_controls
 ABBA = json.loads((ROOT / "runs/paired-abba-real.json").read_text())
 FAULT = json.loads((ROOT / "runs/fault-injection-evaluation.json").read_text())
 BROKEN = json.loads((ROOT / "runs/broken-tool-v3-real.json").read_text())
@@ -91,6 +93,7 @@ metrics = {
         "summary": FAULT["summary"],
     },
     "tests_passed": test_count(),
+    "evidence_tuple_v3_regional": run_controls(),
     "token_definition": {
         "provider": "llama.cpp usage.prompt_tokens and usage.completion_tokens",
         "v2_prompt_breakdown": {"user_message": 69, "system_prompt": 10, "chat_template": 13, "prompt_tokens": 92},
@@ -126,10 +129,21 @@ fault_table = "\n".join([
 ])
 
 broken = metrics["live_v3"]["broken_tool"]; held = metrics["live_v3"]["heldout"]
+controls = metrics["evidence_tuple_v3_regional"]
+evidence_block = (
+    f"Evidence Tuple v3 regional (`{controls['contract_version']}`, checker `{controls['checker_version']}`) "
+    "refuses clean when tax basis, jurisdiction, price role, quantity basis, validity, "
+    "availability, region, variant, selector, observed-at time, source version, or source provenance is missing, stale, future-dated, or ambiguous. Legitimate regional and variant prices are checked against their own source tuples. "
+    f"Known-answer controls: fault recall {controls['fault_caught']}/{controls['fault_cases']} "
+    f"({controls['fault_recall']:.3f}), false alarms {controls['false_alarms']}/{controls['healthy_cases']} "
+    f"({controls['false_alarm_rate']:.3f}), separable denominator {controls['separable_denominator']}, "
+    f"conservative denominator {controls['conservative_denominator']}. "
+    "Controls are not production accuracy and not human validation. Trace contract: `TRACE-CONTRACT.md`.")
 blocks = {
     "ABBA_TABLE": abba_table,
     "FAULT_TABLE": fault_table,
     "TEST_COUNT": str(metrics["tests_passed"]),
+    "EVIDENCE_TUPLE_V2": evidence_block,
     "BROKEN_TOOL": (f"Broken-tool v3 run, sent live to Sentry and confirmed in the UI: "
                     f"verdict `{broken['verdict']}`, {broken['error_spans']} error span, "
                     f"{broken['tool_calls']} tool calls, {broken['input_tokens']} in + {broken['output_tokens']} out = {broken['total_tokens']} tokens, "
@@ -162,6 +176,7 @@ demo = """<!doctype html>
 <section class="card"><h2>v3 live in Sentry</h2><p class="good">__BROKEN_VERDICT__</p><ul><li>Broken tool: __BROKEN_TOOLS__ tool calls, __BROKEN_TOKENS__ total tokens (__BROKEN_IN__ in + __BROKEN_OUT__ out)</li><li>Held-out: __HELD_VERDICT__, __HELD_TOOLS__ tool calls, __HELD_TOKENS__ total tokens (__HELD_IN__ in + __HELD_OUT__ out)</li><li>Validation passed in both live runs</li></ul></section>
 <section class="card"><h2>Trace shape</h2><p><code>gen_ai.invoke_agent</code></p><p><code>gen_ai.execute_tool</code> per tool call</p><p><code>pricetruth.verify_price</code> per locale and dish</p><p><code>gen_ai.chat</code> once, after tools</p><p class="muted">Numbers are generated from metrics.json, built from recorded ABBA, fault-injection, broken-tool and held-out runs.</p></section>
 </div>
+<section class="card" style="margin-top:16px"><h2>Evidence Tuple v3 regional controls</h2><p>Fault recall __FAULT_CAUGHT__/__FAULT_CASES__ (__FAULT_RECALL__), false alarms __FALSE_ALARMS__/__HEALTHY_CASES__ (__FALSE_ALARM_RATE__), separable denominator __SEPARABLE__, conservative denominator __CONSERVATIVE__. Tests passing: __TEST_COUNT__. Same number with wrong region, variant, tax basis, price role, or availability is a finding, not clean; legitimate regional prices stay clean. Controls are not production accuracy.</p></section>
 <section class="card" style="margin-top:16px"><h2>Sentry Explore: check_outcome</h2><p>Group <code>pricetruth.verify_price</code> spans by <code>pricetruth.check_outcome</code>, then <code>pricetruth.version</code>, then <code>pricetruth.language</code>. Live v3 outcomes include <code>accepted_current</code>, <code>rejected_current</code>, and <code>version_drift_only</code>; the broken-tool trace keeps its error span beside the successful cache-bypass retry.</p></section>
 <section class="card" style="margin-top:16px"><h2>Judge replay: break a locale, watch the checker grade itself</h2>
 <p class="muted">Pick a fault and a policy. This replays the same deterministic grading the live agent emits as <code>pricetruth.verify_price</code> spans grouped in Sentry Explore by check_outcome, version and language.</p>
@@ -247,11 +262,17 @@ for token, value in {
     "__BROKEN_TOKENS__": broken["total_tokens"], "__BROKEN_IN__": broken["input_tokens"],
     "__BROKEN_OUT__": broken["output_tokens"], "__HELD_VERDICT__": held["verdict"],
     "__HELD_TOOLS__": held["tool_calls"], "__HELD_TOKENS__": held["total_tokens"],
-    "__HELD_IN__": held["input_tokens"], "__HELD_OUT__": held["output_tokens"],
+    "__HELD_IN__": held["input_tokens"], "__HELD_OUT__": held["output_tokens"], "__TEST_COUNT__": metrics["tests_passed"],
+    "__FAULT_CAUGHT__": controls["fault_caught"], "__FAULT_CASES__": controls["fault_cases"],
+    "__FAULT_RECALL__": f"{controls['fault_recall']:.3f}",
+    "__FALSE_ALARMS__": controls["false_alarms"], "__HEALTHY_CASES__": controls["healthy_cases"],
+    "__FALSE_ALARM_RATE__": f"{controls['false_alarm_rate']:.3f}",
+    "__SEPARABLE__": controls["separable_denominator"],
+    "__CONSERVATIVE__": controls["conservative_denominator"],
 }.items():
     demo = demo.replace(token, str(value))
 assert "__" not in demo
 (ROOT / "demo/index.html").write_text(demo)
 (ROOT / "docs").mkdir(exist_ok=True)
 (ROOT / "docs/index.html").write_text(demo)  # GitHub Pages source: main /docs
-print(json.dumps({"tests": metrics["tests_passed"], "v1_total": v1["total_tokens"], "v2_total": v2["total_tokens"], "broken_total": broken["total_tokens"], "heldout_total": held["total_tokens"], "sentry_live_sent": broken["sentry_live_sent"] and held["sentry_live_sent"]}, indent=2))
+print(json.dumps({"tests": metrics["tests_passed"], "fault_recall": controls["fault_recall"], "false_alarm_rate": controls["false_alarm_rate"], "v1_total": v1["total_tokens"], "v2_total": v2["total_tokens"], "broken_total": broken["total_tokens"], "heldout_total": held["total_tokens"], "sentry_live_sent": broken["sentry_live_sent"] and held["sentry_live_sent"]}, indent=2))

@@ -1,0 +1,81 @@
+{
+  "abstention_sensitivity": {
+    "cost_ratios": {
+      "false_alarm_to_abstention": 3.0,
+      "false_clean_to_abstention": 10.0
+    },
+    "note": "Sensitivity only; abstention rows have no separable fault/healthy label in this fixture.",
+    "total_cost_by_abstention_unit_cost": {
+      "0.5": 120.0,
+      "1.0": 240.0,
+      "2.0": 480.0,
+      "5.0": 1200.0
+    }
+  },
+  "abstentions": 240,
+  "bundles": 80,
+  "claim_limit": "Controlled paired fixture only. Not production accuracy, not human validation, not evidence of market demand.",
+  "controls": [
+    "healthy_exact",
+    "healthy_decoy",
+    "equivalent_mutant",
+    "amount_fault",
+    "claim_context_fault",
+    "availability_validity_fault",
+    "missing_evidence",
+    "ambiguous_parse",
+    "stale_or_conflicting_source"
+  ],
+  "controls_per_bundle": 9,
+  "cost_model": {
+    "abstain_on_fault": 2.0,
+    "abstain_on_healthy": 1.0,
+    "correct": 0.0,
+    "false_alarm": 3.0,
+    "false_clean": 10.0
+  },
+  "coverage_decided": 0.666667,
+  "decisions": {
+    "clean": 240,
+    "mismatch": 240,
+    "unresolved": 240
+  },
+  "denominators": {
+    "conservative_all_non_equivalent": 640,
+    "conservative_fault": 240,
+    "conservative_healthy": 160,
+    "separable_all_non_equivalent": 400,
+    "separable_fault": 240,
+    "separable_healthy": 160
+  },
+  "equivalent_mutant_clean": 80,
+  "equivalent_mutant_rows": 80,
+  "equivalent_mutants_excluded_from_mutation_denominators": true,
+  "false_alarm_rate_conservative": 0.0,
+  "false_alarm_rate_separable": 0.0,
+  "false_clean_conservative": 0,
+  "false_clean_separable": 0,
+  "fault_recall_conservative": 1.0,
+  "fault_recall_separable": 1.0,
+  "fault_rows": 240,
+  "healthy_rows": 160,
+  "mean_cost_per_row": 0.333333,
+  "outcomes": {
+    "correct": 480,
+    "correct_abstention": 240
+  },
+  "rows": 720,
+  "rows_by_control": {
+    "ambiguous_parse": 80,
+    "amount_fault": 80,
+    "availability_validity_fault": 80,
+    "claim_context_fault": 80,
+    "equivalent_mutant": 80,
+    "healthy_decoy": 80,
+    "healthy_exact": 80,
+    "missing_evidence": 80,
+    "stale_or_conflicting_source": 80
+  },
+  "schema": "pricetruth-matrix-720-v1",
+  "total_cost": 240.0
+}
