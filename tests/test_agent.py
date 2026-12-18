@@ -20,7 +20,7 @@ class PriceTruthTest(unittest.TestCase):
 
     def test_v2_is_clean_and_fetches_source_once(self):
         report = run_agent("v2")
-        self.assertEqual(report.verdict, "clean")
+        self.assertEqual(report.verdict, "stale_detected_and_recovered")
         self.assertEqual(report.mismatches, [])
         source_fetches = [e for e in report.trace_events if e["name"].endswith("fetch_price_source")]
         self.assertEqual(len(source_fetches), 1)
@@ -29,7 +29,7 @@ class PriceTruthTest(unittest.TestCase):
     def test_trace_shape_has_agent_model_and_tool_spans(self):
         report = run_agent("v2")
         ops = {event["op"] for event in report.trace_events}
-        self.assertEqual(ops, {"gen_ai.invoke_agent", "gen_ai.chat", "gen_ai.execute_tool"})
+        self.assertEqual(ops, {"gen_ai.invoke_agent", "gen_ai.chat", "gen_ai.execute_tool", "pricetruth.verify_price", "pricetruth.validate_model_output"})
 
 
 if __name__ == "__main__":

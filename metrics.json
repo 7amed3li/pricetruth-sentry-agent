@@ -1,0 +1,204 @@
+{
+  "source_files": [
+    "runs/paired-abba-real.json",
+    "runs/fault-injection-evaluation.json",
+    "runs/broken-tool-v3-real.json",
+    "runs/heldout-v3-real.json"
+  ],
+  "live_v3": {
+    "broken_tool": {
+      "verdict": "tool_error_recovered",
+      "mode": "sentry",
+      "conversation_id": "pricetruth-v3-c9035ac1744f",
+      "trace_id": "4c2ff5097b9b4d99888c6c4b7795ae64",
+      "tool_calls": 24,
+      "tool_errors": [
+        {
+          "locale": "ur",
+          "tool": "fetch_locale_page",
+          "error_type": "ToolUnavailableError",
+          "recovered": true
+        }
+      ],
+      "input_tokens": 90,
+      "output_tokens": 20,
+      "total_tokens": 110,
+      "model_validation": "passed",
+      "final_mismatches": 0,
+      "error_spans": 1,
+      "sentry_live_sent": true,
+      "sentry_ui_confirmed": true,
+      "note": "Live Sentry UI confirmed ToolUnavailableError, cache-bypass retry, validation score 1, and 90 in + 20 out = 110 tokens."
+    },
+    "heldout": {
+      "verdict": "mismatch",
+      "mode": "sentry",
+      "conversation_id": "pricetruth-v3-657d73279d50",
+      "trace_id": "ce8374bdcadc4b869b77494b1da055c2",
+      "tool_calls": 23,
+      "mismatches": [
+        {
+          "locale": "ru",
+          "dish": "serpme_kahvalti",
+          "expected": 1350,
+          "shown": 1400
+        },
+        {
+          "locale": "zh",
+          "dish": "phantom_soup",
+          "expected": null,
+          "shown": 77
+        }
+      ],
+      "version_drifts": [
+        {
+          "locale": "ko",
+          "source_version": "old",
+          "outcome": "version_drift_only"
+        }
+      ],
+      "input_tokens": 149,
+      "output_tokens": 98,
+      "total_tokens": 247,
+      "model_validation": "passed",
+      "sentry_live_sent": true,
+      "sentry_ui_confirmed": true,
+      "note": "Live Sentry UI confirmed ru/zh rejected_current, ko version_drift_only, ur accepted_current, validation score 1, and 149 in + 98 out = 247 tokens. Held-out controlled faults; not production accuracy, not human validation."
+    }
+  },
+  "abba": {
+    "order": [
+      "v1",
+      "v2",
+      "v2",
+      "v1"
+    ],
+    "warmup_excluded": true,
+    "v1": {
+      "model_calls": 1,
+      "tool_calls": 33,
+      "input_tokens": 285,
+      "output_tokens": 266,
+      "total_tokens": 551,
+      "verdict": "mismatch",
+      "initial_mismatches": 6,
+      "recovered_mismatches": 0,
+      "final_mismatches": 6,
+      "model_validation": "passed",
+      "estimated_tokens": false
+    },
+    "v2": {
+      "model_calls": 1,
+      "tool_calls": 27,
+      "input_tokens": 92,
+      "output_tokens": 22,
+      "total_tokens": 114,
+      "verdict": "stale_detected_and_recovered",
+      "initial_mismatches": 6,
+      "recovered_mismatches": 6,
+      "final_mismatches": 0,
+      "model_validation": "passed",
+      "estimated_tokens": false
+    }
+  },
+  "fault_injection": {
+    "ground_truth": "injected fault labels per locale/dish cell; not human validation",
+    "model_narration_included": false,
+    "summary": {
+      "naive_v1": {
+        "scenarios": 10,
+        "cells": 331,
+        "tp": 14,
+        "fp": 2,
+        "fn": 8,
+        "precision": 0.875,
+        "recall": 0.6364,
+        "false_clean_scenarios": 2,
+        "recovered_cells": 0,
+        "tool_calls": 110,
+        "retries": 0
+      },
+      "stale_guard_only": {
+        "scenarios": 10,
+        "cells": 331,
+        "tp": 14,
+        "fp": 5,
+        "fn": 8,
+        "precision": 0.7368,
+        "recall": 0.6364,
+        "false_clean_scenarios": 2,
+        "recovered_cells": 9,
+        "tool_calls": 115,
+        "retries": 5
+      },
+      "schema_guard_only": {
+        "scenarios": 10,
+        "cells": 331,
+        "tp": 21,
+        "fp": 2,
+        "fn": 1,
+        "precision": 0.913,
+        "recall": 0.9545,
+        "false_clean_scenarios": 1,
+        "recovered_cells": 6,
+        "tool_calls": 115,
+        "retries": 5
+      },
+      "full_v2": {
+        "scenarios": 10,
+        "cells": 331,
+        "tp": 21,
+        "fp": 3,
+        "fn": 1,
+        "precision": 0.875,
+        "recall": 0.9545,
+        "false_clean_scenarios": 1,
+        "recovered_cells": 15,
+        "tool_calls": 120,
+        "retries": 10
+      },
+      "full_v3": {
+        "scenarios": 10,
+        "cells": 331,
+        "tp": 22,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "false_clean_scenarios": 0,
+        "recovered_cells": 15,
+        "tool_calls": 120,
+        "retries": 10
+      }
+    }
+  },
+  "tests_passed": 20,
+  "token_definition": {
+    "provider": "llama.cpp usage.prompt_tokens and usage.completion_tokens",
+    "v2_prompt_breakdown": {
+      "user_message": 69,
+      "system_prompt": 10,
+      "chat_template": 13,
+      "prompt_tokens": 92
+    },
+    "v1_prompt_breakdown": {
+      "user_message": 262,
+      "system_prompt": 10,
+      "chat_template": 13,
+      "prompt_tokens": 285
+    },
+    "sentry_ui_split_confirmed": {
+      "v1": {
+        "input": 285,
+        "output": 266,
+        "total": 551
+      },
+      "v2": {
+        "input": 92,
+        "output": 22,
+        "total": 114
+      }
+    },
+    "note": "Sentry UI split confirmed equal to llama.cpp provider usage split for v1 and v2."
+  }
+}
